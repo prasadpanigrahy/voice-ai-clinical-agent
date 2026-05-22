@@ -1,0 +1,16 @@
+# Frontend build files and dependencies
+node_modules/
+dist/
+*.js
+!index.js
+
+# Backend environment caches
+__pycache__/
+*.pyc
+.env
+.venv/
+env/
+
+# IDE / System configs
+.vscode/
+.DS_Store

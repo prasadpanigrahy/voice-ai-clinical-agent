@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2Care.ai - Clinical Voice AI Control Dashboard</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f3f4f6; margin: 0; padding: 40px; color: #1f2937; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        h1 { color: #111827; margin-top: 0; display: flex; align-items: center; gap: 10px; }
+        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 9999px; font-size: 14px; font-weight: 600; background: #ef4444; color: white; }
+        .status-badge.connected { background: #10b981; }
+        .control-panel { margin-top: 30px; display: flex; gap: 15px; background: #f9fafb; padding: 20px; border-radius: 8px; border: 1px solid #e5e7eb; }
+        button { background: #2563eb; color: white; border: none; padding: 12px 24px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 16px; transition: background 0.2s; }
+        button:hover { background: #1d4ed8; }
+        button.disconnect { background: #dc2626; }
+        button.disconnect:hover { background: #b91c1c; }
+        .log-window { margin-top: 30px; background: #111827; color: #10b981; font-family: monospace; padding: 20px; border-radius: 6px; height: 200px; overflow-y: auto; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>2Care.ai Clinical Voice Agent Panel</h1>
+    <div>Pipeline State: <span id="pipelineStatus" class="status-badge">DISCONNECTED</span></div>
+    
+    <div class="control-panel">
+        <button id="connectBtn" onclick="startVoiceSession()">Start Streaming Session</button>
+        <button id="disconnectBtn" onclick="stopVoiceSession()" class="disconnect" style="display:none;">End Session Call</button>
+    </div>
+
+    <h3>Live Interface Client Logs</h3>
+    <div id="logWindow" class="log-window">System offline. Click 'Start Streaming Session' to request browser media permissions...</div>
+</div>
+
+<script type="module">
+    // Dynamically importing your compiled JavaScript engine directly into the browser DOM space
+    import { RealTimeVoiceAgentClient } from './stream_client.js';
+    
+    let clientInstance = null;
+    const logBox = document.getElementById('logWindow');
+    const statusTag = document.getElementById('pipelineStatus');
+
+    function uiLog(msg) {
+        logBox.innerHTML += `<br>[${new Date().toLocaleTimeString()}] ${msg}`;
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    window.startVoiceSession = async function() {
+        uiLog("Initializing Voice Agent Pipeline Connection...");
+        
+        // Target active Patient #2 from your database seeding list
+        clientInstance = new RealTimeVoiceAgentClient("web_browser_session_999", 2);
+        
+        // Overriding console log functions to print natively into our visible dashboard UI box
+        const originalLog = console.log;
+        console.log = (msg) => { uiLog(msg); originalLog(msg); };
+
+        try {
+            await clientInstance.connectPipeline();
+            statusTag.innerText = "CONNECTED";
+            statusTag.className = "status-badge connected";
+            document.getElementById('connectBtn').style.display = 'none';
+            document.getElementById('disconnectBtn').style.display = 'inline-block';
+        } catch (err) {
+            uiLog(`Handshake aborted: ${err}`);
+        }
+    };
+
+    window.stopVoiceSession = function() {
+        if (clientInstance) {
+            clientInstance.disconnectPipeline();
+            statusTag.innerText = "DISCONNECTED";
+            statusTag.className = "status-badge";
+            document.getElementById('connectBtn').style.display = 'inline-block';
+            document.getElementById('disconnectBtn').style.display = 'none';
+            uiLog("Session ended. Microphone lines closed cleanly.");
+        }
+    };
+</script>
+
+</body>
+</html>
